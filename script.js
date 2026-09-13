@@ -335,9 +335,9 @@ async function loadDashboard() {
         document.getElementById('dash-link-btn').href = data.evento.link_local;
         document.getElementById('dash-user-wishes').innerText = data.usuario.listaDePresentes.split(',').join(' • ');
 
-        // Configurar Iframe do Maps (Busca baseada no endereço digitado)
-        const mapUrl = 'https://maps.google.com/maps?q=S1NNtiAzBxKgWjxv9&output=embed';
-document.getElementById('dash-map-iframe').src = mapUrl;
+                // Configurar Iframe do Maps utilizando o link salvo no banco de dados
+        const mapUrl = data.evento.link_local;
+        document.getElementById('dash-map-iframe').src = mapUrl;
 
         showView('view-dashboard');
     }
