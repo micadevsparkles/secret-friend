@@ -336,8 +336,8 @@ async function loadDashboard() {
         document.getElementById('dash-user-wishes').innerText = data.usuario.listaDePresentes.split(',').join(' • ');
 
         // Configurar Iframe do Maps (Busca baseada no endereço digitado)
-        const mapUrl = `https://maps.google.com/maps?q=${encodeURIComponent(data.evento.local)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-        document.getElementById('dash-map-iframe').src = mapUrl;
+        const mapUrl = 'https://maps.google.com/maps?q=S1NNtiAzBxKgWjxv9&output=embed';
+document.getElementById('dash-map-iframe').src = mapUrl;
 
         showView('view-dashboard');
     }
