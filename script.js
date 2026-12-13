@@ -250,13 +250,8 @@ document.getElementById("btn-salvar-evento").addEventListener("click", async fun
     if (!nome) return notify("Informe o nome do evento.", "error");
     if (!dataEvt) return notify("Escolha a data do evento.", "error");
     if (!local) return notify("Informe o local do evento.", "error");
-    if (link) {
-        try {
-            const parsedLink = new URL(link);
-            if (parsedLink.protocol !== "https:") return notify("Use um link HTTPS para a localização.", "error");
-        } catch (error) {
-            return notify("Informe um link válido para o Google Maps.", "error");
-        }
+    if (link && !getSafeMapsLink(link, "")) {
+        return notify("Informe um link HTTPS válido do Google Maps.", "error");
     }
     if (participantesArray.length < 3) return notify("Adicione pelo menos três participantes.", "error");
 
@@ -536,35 +531,94 @@ async function loadDashboard() {
         linkButton.classList.add("hidden");
     }
 
-    if (local) {
-        document.getElementById("dash-map-iframe").src =
-            "https://www.google.com/maps?q=" + encodeURIComponent(local) + "&output=embed";
+    const embedUrl = getMapsEmbedUrl(originalLink, local);
+    const mapIframe = document.getElementById("dash-map-iframe");
+    if (embedUrl) {
+        mapIframe.src = embedUrl;
         mapContainer.classList.remove("hidden");
     } else {
-        document.getElementById("dash-map-iframe").removeAttribute("src");
+        mapIframe.removeAttribute("src");
         mapContainer.classList.add("hidden");
     }
 
     showView("view-dashboard");
 }
 
+function isGoogleMapsHost(hostname) {
+    const host = String(hostname || "").toLowerCase();
+    return host === "maps.app.goo.gl" ||
+        host === "goo.gl" ||
+        host === "maps.google.com" ||
+        host === "google.com" ||
+        host === "www.google.com" ||
+        host.endsWith(".google.com");
+}
+
 function getSafeMapsLink(originalLink, local) {
     if (originalLink) {
         try {
             const parsed = new URL(originalLink);
-            const host = parsed.hostname.toLowerCase();
-            const isMapsHost = host === "maps.app.goo.gl" ||
-                host === "goo.gl" ||
-                host === "maps.google.com" ||
-                host.endsWith(".google.com") ||
-                host === "google.com";
-            if (parsed.protocol === "https:" && isMapsHost) return parsed.href;
+            if (parsed.protocol === "https:" && isGoogleMapsHost(parsed.hostname)) {
+                return parsed.href;
+            }
         } catch (error) {
             // Usa a busca por endereço abaixo quando o link salvo não for válido.
         }
     }
     return local
         ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(local)
+        : "";
+}
+
+// Extrai coordenadas de URLs completas do Google Maps (q, query, ll, @lat,lng
+// e !3dLAT!4dLNG). Links curtos continuam abrindo normalmente; o endereço do
+// evento é usado como alternativa para o iframe quando o link não expõe coordenadas.
+function normalizeMapCoordinates(value) {
+    const match = String(value || "").match(/(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);
+    if (!match) return "";
+    const latitude = Number(match[1]);
+    const longitude = Number(match[2]);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        return "";
+    }
+    return latitude + "," + longitude;
+}
+
+function getMapsCoordinates(originalLink) {
+    if (!originalLink) return "";
+    try {
+        const parsed = new URL(originalLink);
+        if (parsed.protocol !== "https:" || !isGoogleMapsHost(parsed.hostname)) return "";
+
+        const coordinatePatterns = [
+            /!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/i,
+            /@(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/i
+        ];
+        const fullUrl = parsed.href;
+        for (const pattern of coordinatePatterns) {
+            const match = fullUrl.match(pattern);
+            if (match) {
+                const coordinates = normalizeMapCoordinates(match[1] + "," + match[2]);
+                if (coordinates) return coordinates;
+            }
+        }
+
+        const coordinateParams = ["q", "query", "ll", "center", "destination", "daddr"];
+        for (const parameter of coordinateParams) {
+            const coordinates = normalizeMapCoordinates(parsed.searchParams.get(parameter));
+            if (coordinates) return coordinates;
+        }
+    } catch (error) {
+        // Links inválidos ou externos não são usados para compor o iframe.
+    }
+    return "";
+}
+
+function getMapsEmbedUrl(originalLink, local) {
+    const query = getMapsCoordinates(originalLink) || String(local || "").trim();
+    return query
+        ? "https://www.google.com/maps?q=" + encodeURIComponent(query) + "&output=embed"
         : "";
 }
 
