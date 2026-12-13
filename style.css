@@ -616,3 +616,15 @@ input:focus, select:focus {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Avisos de segurança e disponibilidade do backend */
+.admin-security-note {
+    margin: 16px 0 22px;
+    padding: 12px 14px;
+    border: 1px solid #e8cfc1;
+    border-radius: 12px;
+    background: #fbf2ed;
+    color: #7e4d3b;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
