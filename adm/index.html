@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#b5122c">
+    <meta name="description" content="Organize seu amigo secreto de forma simples e especial.">
+    <title>Amigo secreto</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:,">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="#" aria-label="Amigo secreto — início" onclick="showView('view-home'); return false;">
+            <span class="brand-mark" aria-hidden="true">✳</span>
+            <span>amigo secreto</span>
+        </a>
+    </header>
+
+    <div id="loader" class="loader hidden" role="status" aria-live="polite">
+        <span class="loader-spinner" aria-hidden="true"></span>
+        <span>Carregando</span>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <main id="app-container">
+        <section id="view-home" class="view active">
+            <div class="hero">
+                <span class="eyebrow">Bons encontros começam com uma surpresa</span>
+                <h1>Um presente.<br><em>Uma boa história.</em></h1>
+                <p>Entre no seu evento e descubra quem vai receber um presente seu.</p>
+                <button id="btn-entrar" class="btn primary" type="button">
+                    Entrar no evento <span aria-hidden="true">→</span>
+                </button>
+                <div class="hero-note"><span class="dot"></span> Simples, leve e feito para compartilhar.</div>
+            </div>
+        </section>
+
+        <section id="view-admin-login" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Área restrita</span>
+                <h2>Acesso administrativo</h2>
+                <p>Informe a senha administrativa para continuar.</p>
+            </div>
+            <div class="form-group">
+                <label for="admin-password">Senha administrativa</label>
+                <input type="password" id="admin-password" autocomplete="current-password" placeholder="Digite a senha" required>
+            </div>
+            <button id="btn-admin-login" class="btn primary" type="button">Acessar painel <span aria-hidden="true">→</span></button>
+            <a class="btn back" href="../">Voltar ao site</a>
+        </section>
+
+        <section id="view-config-options" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Organização</span>
+                <h2>Painel administrativo</h2>
+                <p>Gerencie os eventos do amigo secreto.</p>
+            </div>
+            <button id="btn-novo-evento" class="btn primary" type="button">Criar evento <span aria-hidden="true">→</span></button>
+            <button id="btn-editar-evento" class="btn secondary" type="button">Editar evento existente</button>
+            <button id="btn-admin-logout" class="btn back" type="button">Sair da administração</button>
+        </section>
+
+        <section id="view-create-event" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Novo encontro</span>
+                <h2>Vamos organizar?</h2>
+                <p>Preencha os detalhes e adicione quem vai participar.</p>
+            </div>
+            <div class="form-group">
+                <label for="ce-nome">Nome do evento</label>
+                <input type="text" id="ce-nome" placeholder="Ex.: Natal da família" autocomplete="off">
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="ce-data">Data</label>
+                    <input type="date" id="ce-data">
+                </div>
+                <div class="form-group">
+                    <label for="ce-valor">Valor mínimo (R$)</label>
+                    <input type="number" id="ce-valor" placeholder="50,00" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="ce-local">Local</label>
+                <input type="text" id="ce-local" placeholder="Endereço ou nome do lugar">
+            </div>
+            <div class="form-group">
+                <label for="ce-link">Link do Google Maps <span class="optional">opcional</span></label>
+                <input type="url" id="ce-link" placeholder="https://maps.app.goo.gl/...">
+            </div>
+            <div class="form-group">
+                <label for="ce-participante-input">Participantes</label>
+                <div class="tags-input-container">
+                    <div id="participants-tags" class="tags-list"></div>
+                    <input type="text" id="ce-participante-input" placeholder="Digite um nome e pressione Enter">
+                </div>
+                <span class="field-hint">Adicione pelo menos três pessoas. Você também pode separar os nomes por vírgula.</span>
+            </div>
+            <button id="btn-salvar-evento" class="btn primary" type="button">Criar evento <span aria-hidden="true">→</span></button>
+            <button class="btn back btn-voltar-config" type="button">Voltar</button>
+        </section>
+
+        <section id="view-list-events" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Vamos começar</span>
+                <h2>Escolha seu evento</h2>
+                <p>Selecione o encontro do qual você faz parte.</p>
+            </div>
+            <div id="events-list-container" class="button-list"></div>
+            <button class="btn back btn-voltar-home" type="button">Voltar</button>
+        </section>
+
+        <section id="view-choose-name" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Acesso ao evento</span>
+                <h2 id="cn-evento-nome">Nome do evento</h2>
+                <p>Escolha seu nome para continuar.</p>
+                <p class="field-hint">Sua identificação fica lembrada neste navegador. A senha continua sendo verificada a cada novo acesso até a ativação de uma sessão segura no servidor.</p>
+            </div>
+            <div class="form-group">
+                <label for="cn-select-name">Quem é você?</label>
+                <select id="cn-select-name">
+                    <option value="">Selecione seu nome</option>
+                </select>
+            </div>
+            <div id="login-password-area" class="hidden">
+                <div class="form-group">
+                    <label for="cn-senha-login">Sua senha</label>
+                    <input type="password" id="cn-senha-login" placeholder="Digite sua senha" autocomplete="current-password">
+                </div>
+                <button id="btn-fazer-login" class="btn primary" type="button">Entrar <span aria-hidden="true">→</span></button>
+            </div>
+            <button class="btn back btn-voltar-events" type="button">Voltar aos eventos</button>
+        </section>
+
+        <section id="view-first-access" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Primeiro acesso</span>
+                <h2>Boas-vindas, <span id="fa-nome-user"></span>.</h2>
+                <p>Crie sua senha e conte um pouco sobre o presente que gostaria de ganhar.</p>
+            </div>
+            <div class="form-group">
+                <label for="fa-senha">Crie uma senha</label>
+                <input type="password" id="fa-senha" placeholder="Pelo menos 4 caracteres" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="fa-senha-conf">Confirme sua senha</label>
+                <input type="password" id="fa-senha-conf" placeholder="Digite a senha novamente" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="fa-brincadeira">Sugestão de brincadeira <span class="optional">opcional</span></label>
+                <input type="text" id="fa-brincadeira" placeholder="Ex.: amigo da onça, rouba-presente...">
+            </div>
+            <div class="form-group">
+                <label for="fa-wish-input">Sua lista de desejos</label>
+                <div class="tags-input-container">
+                    <div id="wishes-tags" class="tags-list"></div>
+                    <input type="text" id="fa-wish-input" placeholder="Digite um desejo e pressione Enter">
+                </div>
+                <span class="field-hint">Adicione pelo menos um item. Separe vários itens com Enter ou vírgula.</span>
+            </div>
+            <div class="draw-area">
+                <div id="draw-status" class="draw-status hidden"></div>
+                <button id="btn-sortear" class="btn draw" type="button">Sortear meu amigo secreto <span aria-hidden="true">✳</span></button>
+                <div id="resultado-sorteio" class="result-box hidden" aria-live="polite">
+                    <span class="result-label">Seu amigo secreto é</span>
+                    <strong id="amigo-sorteado-nome"></strong>
+                    <span class="result-note">Shhh... mantenha a surpresa!</span>
+                </div>
+            </div>
+            <button id="btn-salvar-dados" class="btn primary" type="button" disabled>Salvar meus dados <span aria-hidden="true">→</span></button>
+        </section>
+
+        <section id="view-dashboard" class="view dashboard">
+            <div class="dashboard-intro">
+                <span class="eyebrow">Seu evento</span>
+                <h2>Olá, <span id="dash-user-nome"></span>.</h2>
+                <p>Uma surpresa especial está nas suas mãos.</p>
+            </div>
+
+            <article class="friend-card">
+                <span class="friend-card-label">Seu amigo secreto</span>
+                <div class="friend-card-icon" aria-hidden="true">✳</div>
+                <h1 id="dash-amigo-nome" class="highlight-name"></h1>
+                <div class="wishlist-box">
+                    <h3>Ideias para presentear</h3>
+                    <p id="dash-amigo-wishes"></p>
+                </div>
+            </article>
+
+            <article class="info-card">
+                <div class="card-heading">
+                    <div>
+                        <span class="eyebrow">Tudo combinado</span>
+                        <h3>Detalhes do evento</h3>
+                    </div>
+                    <span class="card-symbol" aria-hidden="true">⌁</span>
+                </div>
+                <dl class="event-details">
+                    <div><dt>Evento</dt><dd id="dash-evento-nome"></dd></div>
+                    <div><dt>Data</dt><dd id="dash-data"></dd></div>
+                    <div><dt>Valor mínimo</dt><dd>R$ <span id="dash-valor"></span></dd></div>
+                    <div><dt>Local</dt><dd id="dash-local"></dd></div>
+                </dl>
+                <a id="dash-link-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn secondary small hidden">Abrir localização <span aria-hidden="true">↗</span></a>
+                <div id="dash-map-container" class="map-container hidden">
+                    <iframe id="dash-map-iframe" title="Mapa do local do evento" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+            </article>
+
+            <article class="info-card">
+                <div class="card-heading">
+                    <div>
+                        <span class="eyebrow">Sua lista</span>
+                        <h3>O que você gostaria de ganhar</h3>
+                    </div>
+                    <span class="card-symbol" aria-hidden="true">♡</span>
+                </div>
+                <p id="dash-user-wishes" class="plain-wishes"></p>
+            </article>
+
+            <div class="dashboard-actions">
+                <button id="btn-editar-perfil" class="btn secondary" type="button">Editar meus dados</button>
+                <button id="btn-logout" class="btn back" type="button">Sair / trocar usuário</button>
+            </div>
+        </section>
+
+        <section id="view-edit-profile" class="view panel">
+            <div class="section-heading">
+                <span class="eyebrow">Seu perfil</span>
+                <h2>Seus dados, do seu jeito.</h2>
+                <p>Atualize sua lista de desejos, sugestão de brincadeira ou senha.</p>
+            </div>
+            <div class="form-group">
+                <label for="ep-senha">Nova senha <span class="optional">opcional</span></label>
+                <input type="password" id="ep-senha" placeholder="Deixe em branco para manter a atual" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="ep-senha-conf">Confirme a nova senha</label>
+                <input type="password" id="ep-senha-conf" placeholder="Repita a nova senha" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="ep-brincadeira">Sugestão de brincadeira <span class="optional">opcional</span></label>
+                <input type="text" id="ep-brincadeira" placeholder="Sua sugestão">
+            </div>
+            <div class="form-group">
+                <label for="ep-wish-input">Sua lista de desejos</label>
+                <div class="tags-input-container">
+                    <div id="edit-wishes-tags" class="tags-list"></div>
+                    <input type="text" id="ep-wish-input" placeholder="Adicione um desejo">
+                </div>
+            </div>
+            <div class="draw-status">Seu amigo secreto já sorteado será mantido. Editar o perfil não altera o sorteio.</div>
+            <button id="btn-salvar-perfil" class="btn primary" type="button">Salvar alterações <span aria-hidden="true">→</span></button>
+            <button id="btn-cancelar-edicao" class="btn back" type="button">Cancelar</button>
+        </section>
+    </main>
+
+    <footer class="site-footer">Feito para celebrar bons momentos.</footer>
+
+    <script src="auth.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

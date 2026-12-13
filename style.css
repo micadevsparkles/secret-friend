@@ -779,3 +779,24 @@ input:focus, select:focus {
         animation: none !important;
     }
 }
+
+
+/* A área administrativa só aparece na rota /adm/ e após autenticação bem-sucedida. */
+body:not(.admin-route) #view-admin-login,
+body:not(.admin-route) #view-config-options,
+body:not(.admin-route) #view-create-event {
+    display: none !important;
+}
+body.admin-route:not(.admin-authorized) .view:not(#view-admin-login) {
+    display: none !important;
+}
+body.admin-route .site-header {
+    border-bottom-color: rgba(212, 165, 44, 0.28);
+}
+body.admin-route .brand {
+    color: #9f1027;
+}
+#view-admin-login .btn.back {
+    display: flex;
+    margin-top: 6px;
+}
