@@ -1,24 +1,43 @@
-// Gerencia os dados salvos no Cache/LocalStorage do navegador
+// A sessão guarda apenas a identificação do participante.
+// Senhas nunca são persistidas no navegador.
 const Auth = {
-    saveSession: function(nome, codigo, senha) {
+    saveSession: function(nome, codigo, eventoNome) {
         const sessionData = {
-            nome: nome,
-            codigo: codigo,
-            senha: senha
+            nome: String(nome || ""),
+            codigo: String(codigo || ""),
+            eventoNome: String(eventoNome || "")
         };
-        localStorage.setItem('amigoSecretoSession', JSON.stringify(sessionData));
+        localStorage.setItem("amigoSecretoSession", JSON.stringify(sessionData));
     },
 
     getSession: function() {
-        const data = localStorage.getItem('amigoSecretoSession');
-        return data ? JSON.parse(data) : null;
+        try {
+            const raw = localStorage.getItem("amigoSecretoSession");
+            if (!raw) return null;
+            const stored = JSON.parse(raw);
+            if (!stored || !stored.nome || !stored.codigo) return null;
+
+            // Remove dados sensíveis de sessões antigas que guardavam a senha.
+            const safeSession = {
+                nome: String(stored.nome),
+                codigo: String(stored.codigo),
+                eventoNome: String(stored.eventoNome || "")
+            };
+            if (JSON.stringify(stored) !== JSON.stringify(safeSession)) {
+                localStorage.setItem("amigoSecretoSession", JSON.stringify(safeSession));
+            }
+            return safeSession;
+        } catch (error) {
+            localStorage.removeItem("amigoSecretoSession");
+            return null;
+        }
     },
 
     clearSession: function() {
-        localStorage.removeItem('amigoSecretoSession');
+        localStorage.removeItem("amigoSecretoSession");
     },
 
     hasSession: function() {
-        return localStorage.getItem('amigoSecretoSession') !== null;
+        return this.getSession() !== null;
     }
 };
