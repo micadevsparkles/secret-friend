@@ -685,20 +685,16 @@ document.getElementById("btn-salvar-perfil").addEventListener("click", async fun
     if (!validatePassword(newPassword, confirmation, false)) return;
     if (!editWishesArray.length) return notify("Adicione pelo menos um item à sua lista de desejos.", "error");
 
-    const existingFriend = getFriendName(currentDashboard);
-    if (!existingFriend) return notify("Não foi possível confirmar seu sorteio atual. Nenhuma alteração foi enviada.", "error");
-
     const payload = {
         codigo: currentEventCode,
         nome: currentUser,
         sugestaoBrincadeira: document.getElementById("ep-brincadeira").value.trim(),
-        listaDePresentes: editWishesArray.slice(),
-        amigoSecreto: existingFriend
+        listaDePresentes: editWishesArray.slice()
     };
-    // Senha vazia significa manter a senha atual; nunca enviamos nem recuperamos a senha salva.
+    // O backend preserva a senha atual quando o campo fica em branco.
     if (newPassword) payload.senha = newPassword;
 
-    const result = await fetchAPI("saveFirstAccess", payload);
+    const result = await fetchAPI("updateProfile", payload);
     if (isSuccessful(result)) {
         notify("Perfil atualizado.");
         await loadDashboard();
