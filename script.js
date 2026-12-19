@@ -1,5 +1,5 @@
 // Endpoint do Google Apps Script usado pelo projeto.
-const API_URL = "https://script.google.com/macros/s/AKfycbxv-1XirLHQYGmrmNpkf42vTbmW1m6wT1bJbT5uoVKzDdj-L4ziPof8BSJW5fwNgont/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzmWlfF29MI06xJlZ_-m8LFTKGlYw95cwPsNmxR8f8DjXWV6LvHIQ62QNgxAkynxB6K/exec";
 const isAdminRoute = /\/adm\/?$/.test(window.location.pathname);
 let adminSessionToken = "";
 
