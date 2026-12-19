@@ -53,10 +53,18 @@ async function fetchAPI(action, data, options) {
     showLoader();
 
     try {
+        // Envia o formato atual (action + data) e também os campos no nível raiz
+        // para manter compatibilidade com versões anteriores do Web App Natal.
+        const requestBody = Object.assign({ action: action, data: data }, data);
+        requestBody.action = action;
+        requestBody.data = data;
         const response = await fetch(API_URL, {
             method: "POST",
-            body: JSON.stringify({ action: action, data: data }),
-            headers: { "Content-Type": "text/plain;charset=utf-8" }
+            body: JSON.stringify(requestBody),
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            cache: "no-store",
+            redirect: "follow",
+            credentials: "omit"
         });
         const raw = await response.text();
         let result;
@@ -64,16 +72,29 @@ async function fetchAPI(action, data, options) {
         try {
             result = JSON.parse(raw);
         } catch (parseError) {
-            throw new Error("O servidor retornou uma resposta inválida. Tente novamente.");
+            const isHtml = /^\\s*</.test(raw);
+            throw new Error(isHtml
+                ? "O endereço do Apps Script não retornou JSON. Confira se a implantação Natal está publicada como aplicativo da web e se a URL do frontend é a implantação /exec."
+                : "O servidor retornou uma resposta inválida. Tente novamente.");
         }
 
         if (!response.ok) {
             throw new Error("Não foi possível concluir a solicitação (" + response.status + ").");
         }
-        if (!result || result.success !== true) {
-            throw new Error((result && result.error) || "Não foi possível concluir a solicitação.");
+        if (result && result.success === false) {
+            throw new Error(result.error || "O servidor recusou a solicitação.");
         }
-        return result.data === undefined ? null : result.data;
+
+        // O backend mais novo responde {success:true,data:...}; versões anteriores
+        // podem devolver diretamente o array/objeto da ação.
+        if (result && result.success === true && Object.prototype.hasOwnProperty.call(result, "data")) {
+            return result.data;
+        }
+        if (result && Object.prototype.hasOwnProperty.call(result, "data") &&
+            Object.keys(result).length === 1) {
+            return result.data;
+        }
+        return result;
     } catch (error) {
         console.error("Erro na API (" + action + "):", error);
         if (!options.silent) notify(error.message || "Erro na conexão com o servidor.", "error");
@@ -326,7 +347,10 @@ document.getElementById("btn-admin-logout").addEventListener("click", async func
 // Entrada e seleção do evento
 document.getElementById("btn-entrar").addEventListener("click", async function() {
     const events = await fetchAPI("getEvents");
-    if (!Array.isArray(events)) return;
+    if (!Array.isArray(events)) {
+        notify("Não foi possível carregar os eventos. Verifique a conexão com o servidor Natal e tente novamente.", "error");
+        return;
+    }
 
     const container = document.getElementById("events-list-container");
     container.replaceChildren();
