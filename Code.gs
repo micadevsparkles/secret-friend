@@ -2,11 +2,21 @@ const SPREADSHEET_ID = "1AhDS2yjv-Hn4p40lWRQLaqoVIjwmfoLNpQo2mjvKTc0";
 const ADMIN_PASSWORD_PROPERTY = "ADMIN_PASSWORD";
 const ADMIN_SESSION_TTL_SECONDS = 4 * 60 * 60;
 
+function doGet(e) {
+  return jsonResponse({
+    success: true,
+    service: "Natal",
+    version: "2026-12-19-compatible",
+    actions: ["getEvents", "getParticipants", "checkUser", "login", "getDashboard", "saveFirstAccess", "updateProfile"]
+  });
+}
+
 function doPost(e) {
   try {
     const request = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : "{}");
-    const action = String(request.action || "");
-    const data = request.data || {};
+    const action = String(request.action || request.acao || "");
+    // Aceita tanto {action, data:{...}} quanto o formato legado com os campos na raiz.
+    const data = request.data || request.payload || request;
     let result;
 
     switch (action) {
@@ -84,8 +94,17 @@ function sameKey(left, right) {
   return normalizeText(left) === normalizeText(right);
 }
 
+function firstDataRow(rows) {
+  if (!rows || !rows.length) return 0;
+  const first = rows[0] || [];
+  const firstName = normalizeText(first[0]).toLocaleLowerCase("pt-BR");
+  const firstCode = normalizeText(first[5]).toLocaleLowerCase("pt-BR");
+  // Planilhas com cabeçalho começam na linha 2; sem cabeçalho, os dados começam na linha 1.
+  return firstName === "nome" || firstCode === "codigo" ? 1 : 0;
+}
+
 function findParticipantRow(rows, codigo, nome) {
-  for (let i = 1; i < rows.length; i++) {
+  for (let i = firstDataRow(rows); i < rows.length; i++) {
     if (sameKey(rows[i][5], codigo) && sameKey(rows[i][0], nome)) return i;
   }
   return -1;
@@ -134,10 +153,10 @@ function createEvent(data) {
 
 function getEvents() {
   const data = getSheet("evento").getDataRange().getValues();
-  if (data.length <= 1) return [];
+  if (!data.length) return [];
 
   const events = [];
-  for (let i = 1; i < data.length; i++) {
+  for (let i = firstDataRow(data); i < data.length; i++) {
     if (!normalizeText(data[i][5])) continue;
     events.push({
       codigo: data[i][5],
@@ -151,7 +170,7 @@ function getParticipants(codigo) {
   const data = getSheet("sorteio").getDataRange().getValues();
   const participants = [];
 
-  for (let i = 1; i < data.length; i++) {
+  for (let i = firstDataRow(data); i < data.length; i++) {
     if (sameKey(data[i][5], codigo) && normalizeText(data[i][0])) {
       participants.push(normalizeText(data[i][0]));
     }
@@ -183,7 +202,7 @@ function getAvailableFriends(codigo, nome) {
   const allParticipants = [];
   const drawnParticipants = [];
 
-  for (let i = 1; i < rows.length; i++) {
+  for (let i = firstDataRow(rows); i < rows.length; i++) {
     if (!sameKey(rows[i][5], codigo)) continue;
     const participantName = normalizeText(rows[i][0]);
     if (!participantName) continue;
@@ -289,7 +308,7 @@ function getDashboard(codigo, nome) {
   const drawRows = getSheet("sorteio").getDataRange().getValues();
   const dashboard = {};
 
-  for (let i = 1; i < eventRows.length; i++) {
+  for (let i = firstDataRow(eventRows); i < eventRows.length; i++) {
     if (sameKey(eventRows[i][5], codigo)) {
       dashboard.evento = {
         valorMinimo: eventRows[i][0],
