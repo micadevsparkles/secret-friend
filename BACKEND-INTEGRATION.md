@@ -1,6 +1,6 @@
 # Integração do Google Apps Script
 
-O fonte do backend agora está versionado em `Code.gs`. Para publicar as alterações, copie o conteúdo desse arquivo para o projeto Apps Script que atende ao endpoint configurado em `script.js` e implante uma nova versão do Web App.
+O backend de referência está em `Code.gs`. Esta revisão mantém a planilha existente: aba `evento` (colunas A:G) e aba `sorteio` (colunas A:F). Não cria abas, não renomeia colunas e não move dados. Para ativar o backend atualizado, copie o conteúdo de `Code.gs` para o projeto Apps Script Natal vinculado à planilha e implante uma nova versão do Web App usando a mesma URL `/exec` já configurada em `script.js`.
 
 ## Correção do salvamento do perfil
 
@@ -22,6 +22,14 @@ No editor do Apps Script, abra **Configurações do projeto → Propriedades do 
 - Valor: defina a senha administrativa escolhida.
 
 O valor não é incluído no repositório nem enviado ao navegador. O backend implementa `adminLogin`, emite um token aleatório de quatro horas e exige esse token em toda criação de evento. O logout revoga o token no cache.
+
+## Compatibilidade e diagnóstico do acesso
+
+- `doPost` aceita tanto o envelope `{ action, data }` quanto payloads antigos com os campos no nível raiz.
+- O frontend aceita respostas no envelope `{ success: true, data }` e respostas JSON diretas de versões anteriores do GAS.
+- A leitura das abas `evento` e `sorteio` identifica o cabeçalho quando presente e também funciona se a primeira linha já for um registro.
+- `doGet` fornece uma resposta JSON simples para confirmar que a implantação ativa é o serviço Natal.
+- A ação `getEvents` continua lendo o código do evento na coluna F e o nome do evento na coluna G da aba `evento`; participantes seguem na aba `sorteio`, colunas A:F.
 
 ## Publicação e testes
 
