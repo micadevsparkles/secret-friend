@@ -312,10 +312,14 @@ document.getElementById("admin-password").addEventListener("keydown", function(e
     if (event.key === "Enter") document.getElementById("btn-admin-login").click();
 });
 
-document.getElementById("btn-admin-logout").addEventListener("click", function() {
+document.getElementById("btn-admin-logout").addEventListener("click", async function() {
+    const token = adminSessionToken;
     adminSessionToken = "";
     document.body.classList.remove("admin-authorized");
     document.getElementById("admin-password").value = "";
+    if (token) {
+        await fetchAPI("adminLogout", { adminToken: token }, { silent: true });
+    }
     showView("view-admin-login");
 });
 
