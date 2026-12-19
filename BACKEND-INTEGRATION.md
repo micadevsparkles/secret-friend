@@ -1,29 +1,33 @@
-# Integração pendente do Google Apps Script
+# Integração do Google Apps Script
 
-O frontend deste repositório chama um endpoint publicado do Google Apps Script, mas o código-fonte do projeto Apps Script não está versionado aqui. As duas funções abaixo não podem ser concluídas com segurança apenas no navegador.
+O fonte do backend agora está versionado em `Code.gs`. Para publicar as alterações, copie o conteúdo desse arquivo para o projeto Apps Script que atende ao endpoint configurado em `script.js` e implante uma nova versão do Web App.
 
-## Sessão persistente de participante
+## Correção do salvamento do perfil
 
-Hoje, `auth.js` guarda somente `nome`, `codigo` e `eventoNome` em `localStorage`. A senha não é persistida. Para manter a pessoa autenticada depois de fechar e reabrir o navegador, o backend precisa:
+O banco usa a aba `sorteio` com as colunas:
+1. A: `nome`
+2. B: `amigoSecreto`
+3. C: `listaDePresentes`
+4. D: `senha`
+5. E: `sugestaoBrincadeira`
+6. F: `codigo`
 
-1. No `login`, emitir um token aleatório forte, com expiração, e devolver apenas o token ao frontend.
-2. Armazenar no servidor somente o hash do token, associado ao evento/participante e à expiração.
-3. Implementar validação e revogação de sessão no servidor.
-4. Exigir o token em todas as ações que leem ou alteram dados privados do participante, inclusive dashboard e atualização de perfil.
-5. Revogar o token no logout e invalidar sessões ao trocar senha, quando apropriado.
+O cadastro inicial continua usando `saveFirstAccess` e grava as colunas B:E uma única vez. A edição posterior usa agora `updateProfile`, que atualiza somente C, D (somente se uma nova senha foi informada) e E. A coluna B, que contém o sorteio, não é alterada. `getDashboard` agora devolve também `usuario.sugestaoBrincadeira`, para preencher o formulário de edição com o valor que já está salvo.
 
-O frontend poderá guardar esse token no navegador. Não se deve substituir o token por senha, nem considerar nome/código ou um token criado no cliente como prova de autenticação.
+## Configuração da senha administrativa
 
-## Acesso administrativo
+No editor do Apps Script, abra **Configurações do projeto → Propriedades do script** e crie a propriedade:
 
-Atualmente, a tela de configurações chama `createEvent` sem autenticação administrativa; `editEvent` não está implementada no frontend. Para proteger a administração, o Apps Script precisa implementar autenticação separada de participante, emitir uma sessão/token com papel administrativo e validar esse papel dentro de cada ação administrativa (`createEvent`, atualização/edição e exclusão, caso exista). Uma senha ou verificação somente no JavaScript não protege a planilha, pois pode ser contornada.
+- Nome: `ADMIN_PASSWORD`
+- Valor: defina a senha administrativa escolhida.
 
-A senha administrativa deve ficar em configuração do servidor (por exemplo, Script Properties) ou em uma tabela de administradores com verificação adequada, nunca embutida no HTML/JavaScript.
+O valor não é incluído no repositório nem enviado ao navegador. O backend implementa `adminLogin`, emite um token aleatório de quatro horas e exige esse token em toda criação de evento. O logout revoga o token no cache.
 
-## Google Maps
+## Publicação e testes
 
-O frontend agora extrai coordenadas de links completos do Google Maps quando aparecem em parâmetros como `q`, `query`, `ll`, `center`, `destination`, em `@latitude,longitude` ou em `!3dLAT!4dLNG`. Links curtos (`maps.app.goo.gl`) não expõem coordenadas na URL e não são expandidos pelo navegador; para o iframe, o campo de endereço/local do evento continua sendo o fallback. O botão de abrir localização preserva o link original validado.
+1. Atualize o arquivo `Code.gs` no projeto Apps Script que está vinculado à planilha.
+2. Configure a propriedade `ADMIN_PASSWORD`.
+3. Implante uma nova versão do Web App mantendo o acesso necessário para o site chamar o endpoint.
+4. Confirme no navegador o primeiro cadastro, edição de sugestão, edição da lista de desejos, troca opcional de senha e logout administrativo.
 
-## O que falta para fechar a integração
-
-Para habilitar sessão persistente e administração protegida, é necessário editar e publicar o projeto Apps Script que atende ao endpoint configurado em `script.js`, além de testar as ações contra a planilha real. Esse fonte não está presente neste repositório, então essas duas funcionalidades permanecem explicitamente pendentes.
+O repositório não tem acesso de publicação ao projeto Apps Script; os passos acima ainda precisam ser executados no editor do Google Apps Script.

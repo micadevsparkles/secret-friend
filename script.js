@@ -1,5 +1,7 @@
 // Endpoint do Google Apps Script usado pelo projeto.
 const API_URL = "https://script.google.com/macros/s/AKfycbxv-1XirLHQYGmrmNpkf42vTbmW1m6wT1bJbT5uoVKzDdj-L4ziPof8BSJW5fwNgont/exec";
+const isAdminRoute = /\/adm\/?$/.test(window.location.pathname);
+let adminSessionToken = "";
 
 let participantesArray = [];
 let wishesArray = [];
@@ -212,9 +214,13 @@ function validateWishlist() {
 }
 
 // Navegação
-document.getElementById("btn-secret-config").addEventListener("click", function() {
-    showView("view-config-options");
-});
+function requireAdminSession() {
+    if (!isAdminRoute || !adminSessionToken) {
+        notify("Acesso administrativo necessário. Entre pela rota /adm.", "error");
+        return false;
+    }
+    return true;
+}
 
 document.querySelectorAll(".btn-voltar-home").forEach(function(button) {
     button.addEventListener("click", function() { showView("view-home"); });
@@ -230,6 +236,7 @@ document.querySelector(".btn-voltar-events").addEventListener("click", function(
 
 // Criar evento
 document.getElementById("btn-novo-evento").addEventListener("click", function() {
+    if (!requireAdminSession()) return;
     participantesArray.length = 0;
     participantsTags.render();
     document.querySelectorAll("#view-create-event input").forEach(function(input) { input.value = ""; });
@@ -237,10 +244,12 @@ document.getElementById("btn-novo-evento").addEventListener("click", function() 
 });
 
 document.getElementById("btn-editar-evento").addEventListener("click", function() {
+    if (!requireAdminSession()) return;
     notify("A edição dos dados do evento ainda não está disponível nesta versão.");
 });
 
 document.getElementById("btn-salvar-evento").addEventListener("click", async function() {
+    if (!requireAdminSession()) return;
     const nome = document.getElementById("ce-nome").value.trim();
     const dataEvt = document.getElementById("ce-data").value;
     const local = document.getElementById("ce-local").value.trim();
@@ -262,7 +271,8 @@ document.getElementById("btn-salvar-evento").addEventListener("click", async fun
         link_local: link,
         valorMinimo: valor,
         participantes: participantesArray.slice(),
-        codigo: generateCode()
+        codigo: generateCode(),
+        adminToken: adminSessionToken
     };
 
     const result = await fetchAPI("createEvent", payload);
@@ -274,6 +284,43 @@ document.getElementById("btn-salvar-evento").addEventListener("click", async fun
         document.querySelectorAll("#view-create-event input").forEach(function(input) { input.value = ""; });
         showView("view-home");
     }
+});
+
+// A senha administrativa é validada exclusivamente pelo servidor.
+// O segredo nunca é embutido no HTML/JavaScript público.
+document.getElementById("btn-admin-login").addEventListener("click", async function() {
+    if (!isAdminRoute) return;
+    const input = document.getElementById("admin-password");
+    const password = input.value;
+    if (!password) return notify("Digite a senha administrativa.", "error");
+    input.value = "";
+
+    const result = await fetchAPI("adminLogin", { password: password });
+    const token = result && (result.token || result.sessionToken);
+    if (!token || typeof token !== "string" || token.length < 24) {
+        adminSessionToken = "";
+        notify("O servidor ainda não oferece autenticação administrativa segura.", "error");
+        return;
+    }
+
+    adminSessionToken = token;
+    document.body.classList.add("admin-authorized");
+    showView("view-config-options");
+});
+
+document.getElementById("admin-password").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") document.getElementById("btn-admin-login").click();
+});
+
+document.getElementById("btn-admin-logout").addEventListener("click", async function() {
+    const token = adminSessionToken;
+    adminSessionToken = "";
+    document.body.classList.remove("admin-authorized");
+    document.getElementById("admin-password").value = "";
+    if (token) {
+        await fetchAPI("adminLogout", { adminToken: token }, { silent: true });
+    }
+    showView("view-admin-login");
 });
 
 // Entrada e seleção do evento
@@ -642,20 +689,16 @@ document.getElementById("btn-salvar-perfil").addEventListener("click", async fun
     if (!validatePassword(newPassword, confirmation, false)) return;
     if (!editWishesArray.length) return notify("Adicione pelo menos um item à sua lista de desejos.", "error");
 
-    const existingFriend = getFriendName(currentDashboard);
-    if (!existingFriend) return notify("Não foi possível confirmar seu sorteio atual. Nenhuma alteração foi enviada.", "error");
-
     const payload = {
         codigo: currentEventCode,
         nome: currentUser,
         sugestaoBrincadeira: document.getElementById("ep-brincadeira").value.trim(),
-        listaDePresentes: editWishesArray.slice(),
-        amigoSecreto: existingFriend
+        listaDePresentes: editWishesArray.slice()
     };
-    // Senha vazia significa manter a senha atual; nunca enviamos nem recuperamos a senha salva.
+    // O backend preserva a senha atual quando o campo fica em branco.
     if (newPassword) payload.senha = newPassword;
 
-    const result = await fetchAPI("saveFirstAccess", payload);
+    const result = await fetchAPI("updateProfile", payload);
     if (isSuccessful(result)) {
         notify("Perfil atualizado.");
         await loadDashboard();
@@ -679,6 +722,15 @@ const participantsTags = setupTagInput("ce-participante-input", "participants-ta
 const wishesTags = setupTagInput("fa-wish-input", "wishes-tags", wishesArray);
 const editWishesTags = setupTagInput("ep-wish-input", "edit-wishes-tags", editWishesArray);
 
-(function removeLegacyPasswordFromSavedSession() {
+(function initializeApplicationRoute() {
     Auth.getSession();
+    if (isAdminRoute) {
+        document.body.classList.add("admin-route");
+        const brand = document.querySelector(".brand span:last-child");
+        if (brand) brand.textContent = "painel administrativo";
+        showView("view-admin-login");
+        document.getElementById("admin-password").focus();
+    } else {
+        document.body.classList.add("public-route");
+    }
 })();
