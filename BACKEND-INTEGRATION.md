@@ -1,37 +1,33 @@
-# Integração do backend Google Apps Script
+# Integração do Google Apps Script
 
-O frontend estático chama um endpoint publicado do Google Apps Script. O código-fonte desse projeto Apps Script não está neste repositório; portanto, a autenticação administrativa abaixo exige uma alteração e publicação separada no Apps Script.
+O fonte do backend agora está versionado em `Code.gs`. Para publicar as alterações, copie o conteúdo desse arquivo para o projeto Apps Script que atende ao endpoint configurado em `script.js` e implante uma nova versão do Web App.
 
-## Acesso administrativo único
+## Correção do salvamento do perfil
 
-A rota administrativa do site é `/adm/`. O ícone de configurações foi removido da página pública. A senha geral **não pode ser gravada no HTML, JavaScript, repositório ou variável pública**, pois qualquer visitante pode inspecionar esses arquivos.
+O banco usa a aba `sorteio` com as colunas:
+1. A: `nome`
+2. B: `amigoSecreto`
+3. C: `listaDePresentes`
+4. D: `senha`
+5. E: `sugestaoBrincadeira`
+6. F: `codigo`
 
-Configure a senha administrativa no servidor, em Script Properties do Apps Script, sob uma chave privada como `ADMIN_PASSWORD`, acessível apenas a quem administra o projeto. Não coloque o valor da senha em commit. Para produção, aplique limite de tentativas/atraso progressivo e monitore falhas de autenticação.
+O cadastro inicial continua usando `saveFirstAccess` e grava as colunas B:E uma única vez. A edição posterior usa agora `updateProfile`, que atualiza somente C, D (somente se uma nova senha foi informada) e E. A coluna B, que contém o sorteio, não é alterada. `getDashboard` agora devolve também `usuario.sugestaoBrincadeira`, para preencher o formulário de edição com o valor que já está salvo.
 
-O frontend chama:
+## Configuração da senha administrativa
 
-```json
-{"action":"adminLogin","data":{"password":"<senha digitada pelo administrador>"}}
-```
+No editor do Apps Script, abra **Configurações do projeto → Propriedades do script** e crie a propriedade:
 
-O backend só deve responder sucesso após comparar a senha com o segredo privado do servidor e emitir um token aleatório, limitado por tempo e revogável:
+- Nome: `ADMIN_PASSWORD`
+- Valor: defina a senha administrativa escolhida.
 
-```json
-{"success":true,"data":{"token":"<token opaco aleatório>"}}
-```
+O valor não é incluído no repositório nem enviado ao navegador. O backend implementa `adminLogin`, emite um token aleatório de quatro horas e exige esse token em toda criação de evento. O logout revoga o token no cache.
 
-O token fica apenas em memória na página de administração e é enviado como `adminToken` nas ações administrativas. O endpoint precisa validar esse token no servidor em **todas** as operações que alterem dados, inclusive `createEvent`, edição e exclusão. Nunca confie em uma verificação feita apenas no navegador ou na rota `/adm/`.
+## Publicação e testes
 
-O token deve expirar (por exemplo, após algumas horas), ser revogável no logout e ser invalidado quando o segredo administrativo for alterado. Não retorne o segredo original ao frontend. Respostas de login inválidas não devem revelar se a senha está correta ou se o usuário existe.
+1. Atualize o arquivo `Code.gs` no projeto Apps Script que está vinculado à planilha.
+2. Configure a propriedade `ADMIN_PASSWORD`.
+3. Implante uma nova versão do Web App mantendo o acesso necessário para o site chamar o endpoint.
+4. Confirme no navegador o primeiro cadastro, edição de sugestão, edição da lista de desejos, troca opcional de senha e logout administrativo.
 
-## Importante antes de ativar
-
-Até publicar essas alterações no Apps Script, a tela `/adm/` exibirá uma mensagem de que a autenticação do servidor não está disponível e não permitirá a criação de eventos pelo fluxo normal. Isso é intencional: o login não deve ser falsificável no cliente. O backend atual também precisa rejeitar chamadas diretas a `createEvent` sem um token administrativo válido; remover o botão ou esconder uma seção não protege a planilha.
-
-## Sessão de participantes
-
-Hoje, `auth.js` guarda apenas identificação do participante em `localStorage`; a senha não é persistida. Para manter participantes autenticados entre visitas, o backend precisa emitir, validar, expirar e revogar tokens de sessão de participante, exigindo-os em toda leitura/alteração de dados privados.
-
-## Google Maps
-
-O frontend extrai coordenadas de links completos do Google Maps quando presentes em parâmetros como `q`, `query`, `ll`, `center`, `destination`, `@latitude,longitude` ou `!3dLAT!4dLNG`. Links curtos são abertos pelo botão original e usam o endereço do evento como alternativa para o iframe.
+O repositório não tem acesso de publicação ao projeto Apps Script; os passos acima ainda precisam ser executados no editor do Google Apps Script.
